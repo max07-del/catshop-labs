@@ -1,0 +1,46 @@
+name: qa
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Image to test, pinned by digest (ghcr.io/...@sha256:...)
+        type: string
+        required: true
+      working-directory:
+        description: Lab folder with the qa/ suite
+        type: string
+        required: true
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      QA_IMAGE: ${{ inputs.image }}
+      QA_BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-deps
+        with:
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Pull the image by digest
+        run: docker pull "$QA_IMAGE"
+
+      - name: Start the stack
+        run: docker compose -f qa/compose.qa.yaml up -d --wait
+
+      - name: Run the QA suite
+        run: python -m pytest qa -q
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f qa/compose.qa.yaml logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f qa/compose.qa.yaml down -v
