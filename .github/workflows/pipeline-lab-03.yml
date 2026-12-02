@@ -26,10 +26,15 @@ jobs:
 
   qa:
     needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [none, partner]
     uses: ./.github/workflows/_qa.yml
     with:
       image: ${{ needs.build-and-test.outputs.image }}
       working-directory: lab-03
+      profile: ${{ matrix.profile }}
 
   promote:
     needs: [build-and-test, qa]

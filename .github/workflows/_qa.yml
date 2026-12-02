@@ -11,6 +11,10 @@ on:
         description: Lab folder with the qa/ suite
         type: string
         required: true
+      profile:
+        description: "none = no partner (price answers 502), partner = WireMock stub is up"
+        type: string
+        default: none
 
 jobs:
   qa:
@@ -21,6 +25,8 @@ jobs:
     env:
       QA_IMAGE: ${{ inputs.image }}
       QA_BASE_URL: http://localhost:8080
+      QA_PROFILE: ${{ inputs.profile }}
+      COMPOSE_PROFILES: ${{ inputs.profile == 'partner' && 'partner' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +48,7 @@ jobs:
         run: docker compose -f qa/compose.qa.yaml up -d --wait
 
       - name: Run the QA suite
-        run: python -m pytest qa -q
+        run: python -m pytest qa -q --junitxml=qa-report.xml
 
       - name: Show logs on failure
         if: failure()
@@ -51,3 +57,10 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose -f qa/compose.qa.yaml down -v --timeout 1
+
+      - name: Upload the QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ inputs.profile }}
+          path: ${{ inputs.working-directory }}/qa-report.xml
