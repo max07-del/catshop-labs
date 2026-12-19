@@ -1,1 +1,1 @@
-ghcr.io/max07-del/catshop-lab-02@sha256:65ec1eb2d10a58cd1a2e018d5a8c3d6b498a0cfb984cebc31f058dacfd92f4cf
+ghcr.io/max07-del/catshop-lab-02@sha256:a1963f35d355530f70a0c1113a9710be4b8ffefb8fd01bf750283c8e8c629b6e
