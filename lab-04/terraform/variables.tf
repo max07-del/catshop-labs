@@ -23,5 +23,5 @@ variable "public_url" {
 variable "web_count" {
   description = "How many web copies sit behind the proxy."
   type        = number
-  default     = 2
+  default     = 3
 }
