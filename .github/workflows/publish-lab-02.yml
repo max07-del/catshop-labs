@@ -7,7 +7,6 @@ on:
     paths: ["lab-02/**", ".github/workflows/publish-lab-02.yml"]
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/catshop-lab-02
   TAG: sha-${{ github.sha }}
 
 jobs:
@@ -31,6 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/catshop-lab-02" >> "$GITHUB_ENV"
       - run: |
           docker build \
             --label org.opencontainers.image.revision=${{ github.sha }} \
@@ -47,10 +47,12 @@ jobs:
     needs: build
     if: github.event_name == 'push'
     permissions:
-      contents: read
+      contents: write
       packages: write
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/catshop-lab-02" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with:
           name: image
@@ -61,8 +63,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: docker push $IMAGE:$TAG
-      - run: |
+      - name: Record the digest in published.txt
+        run: |
           DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' $IMAGE:$TAG)
-          echo "$DIGEST"
+          printf '%s\n' "$DIGEST" > lab-02/published.txt
           echo "### Published" >> $GITHUB_STEP_SUMMARY
           echo "\`$DIGEST\`" >> $GITHUB_STEP_SUMMARY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add lab-02/published.txt
+          git diff --cached --quiet || git commit -m "Record published digest [skip ci]"
+          git push origin HEAD:${GITHUB_REF_NAME}
