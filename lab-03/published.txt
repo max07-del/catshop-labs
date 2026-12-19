@@ -1,0 +1,1 @@
+ghcr.io/max07-del/catshop-lab-03@sha256:37dfcba2e2d563193b6b2b78a816882c79132d390c0cc4cb7d8cfbdd2b6f59a7

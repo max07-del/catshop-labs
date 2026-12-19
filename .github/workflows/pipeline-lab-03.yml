@@ -1,0 +1,53 @@
+name: pipeline-lab-03
+
+on:
+  push:
+    paths:
+      - "lab-03/**"
+      - ".github/workflows/pipeline-lab-03.yml"
+      - ".github/workflows/_build-and-test.yml"
+      - ".github/workflows/_qa.yml"
+      - ".github/actions/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build-and-test:
+    uses: ./.github/workflows/_build-and-test.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      working-directory: lab-03
+      image-name: catshop-lab-03
+
+  qa:
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [none, partner]
+    uses: ./.github/workflows/_qa.yml
+    with:
+      image: ${{ needs.build-and-test.outputs.image }}
+      working-directory: lab-03
+      profile: ${{ matrix.profile }}
+
+  promote:
+    needs: [build-and-test, qa]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Write published.txt
+        run: |
+          echo "${{ needs.build-and-test.outputs.image }}" > published.txt
+          cat published.txt
+          echo "### Passed QA, ready to ship" >> $GITHUB_STEP_SUMMARY
+          echo "\`$(cat published.txt)\`" >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published
+          path: published.txt

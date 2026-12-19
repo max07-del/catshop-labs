@@ -1,0 +1,22 @@
+name: setup-deps
+description: Set up Python and install a lab's requirements
+
+inputs:
+  working-directory:
+    description: Folder with requirements.txt and requirements-dev.txt
+    required: true
+  python-version:
+    description: Python version to install
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install requirements
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: pip install -r requirements.txt -r requirements-dev.txt

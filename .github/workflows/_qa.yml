@@ -1,0 +1,66 @@
+name: qa
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Image to test, pinned by digest (ghcr.io/...@sha256:...)
+        type: string
+        required: true
+      working-directory:
+        description: Lab folder with the qa/ suite
+        type: string
+        required: true
+      profile:
+        description: "none = no partner (price answers 502), partner = WireMock stub is up"
+        type: string
+        default: none
+
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      QA_IMAGE: ${{ inputs.image }}
+      QA_BASE_URL: http://localhost:8080
+      QA_PROFILE: ${{ inputs.profile }}
+      COMPOSE_PROFILES: ${{ inputs.profile == 'partner' && 'partner' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py3.12-${{ hashFiles(format('{0}/requirements*.txt', inputs.working-directory)) }}
+          restore-keys: |
+            pip-${{ runner.os }}-py3.12-
+
+      - uses: ./.github/actions/setup-deps
+        with:
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Pull the image by digest
+        run: docker pull "$QA_IMAGE"
+
+      - name: Start the stack
+        run: docker compose -f qa/compose.qa.yaml up -d --wait
+
+      - name: Run the QA suite
+        run: python -m pytest qa -q --junitxml=qa-report.xml
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f qa/compose.qa.yaml logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f qa/compose.qa.yaml down -v --timeout 1
+
+      - name: Upload the QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ inputs.profile }}
+          path: ${{ inputs.working-directory }}/qa-report.xml
