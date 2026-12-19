@@ -3,9 +3,9 @@ name: lab 5
 on:
   push:
     branches: [main]
-    paths: ["lab-05/**", ".github/workflows/lab-05.yml"]
+    paths: ["lab-05/**", "!lab-05/PROMOTION.md", ".github/workflows/lab-05.yml"]
   pull_request:
-    paths: ["lab-05/**", ".github/workflows/lab-05.yml"]
+    paths: ["lab-05/**", "!lab-05/PROMOTION.md", ".github/workflows/lab-05.yml"]
   workflow_dispatch:
     inputs:
       clear_space:
