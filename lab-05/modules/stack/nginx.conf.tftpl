@@ -9,10 +9,19 @@ upstream app {
 server {
     listen 80;
     default_type text/plain;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+
+%{ for i, name in backends ~}
+    location = /metrics/${i} {
+        set $copy http://${name}:8080;
+        proxy_pass $copy/metrics;
+    }
+%{ endfor ~}
 
     location / {
         proxy_pass http://app;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Request-ID $http_x_request_id;
         proxy_next_upstream error timeout http_502 http_503;
         proxy_connect_timeout 1s;
     }
